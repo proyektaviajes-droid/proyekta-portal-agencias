@@ -631,7 +631,7 @@ async function api(req, res, url) {
     }
 
     if (req.method === 'GET' && url.pathname === '/api/version') {
-      return json(res, 200, { build: '20260830-traveller-dni-picker-v11-groups-20261007-v1' });
+      return json(res, 200, { build: '20261218-admin-password-recovery' });
     }
 
     if (req.method === 'GET' && url.pathname === '/api/session') {
