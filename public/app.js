@@ -2,7 +2,7 @@ const app = document.querySelector('#app');
 const logoutBtn = document.querySelector('#logoutBtn');
 const enablePushBtn = document.querySelector('#enablePushBtn');
 let state = { session: null, dashboard: null };
-const APP_BUILD = '20260830-traveller-dni-picker-v11-groups-20261007-v1';
+const APP_BUILD = '20261218-admin-password-recovery';
 
 const api = async (url, options = {}) => {
   const res = await fetch(url, {
@@ -42,6 +42,7 @@ async function init() {
 
   if (path === '/crear-contrasena') return renderSetPassword();
   if (path === '/recuperar-contrasena') return renderPasswordResetRequest();
+  if (path === '/recuperar-contrasena-admin') return renderPasswordResetRequest(true);
   if (path === '/admin') {
     if (!state.session) return renderAdminLoginOnly();
     if (state.session.type === 'admin') return renderAdmin();
@@ -162,23 +163,34 @@ function renderSetPassword() {
   useTemplate('#setPasswordTpl');
   const params = new URLSearchParams(location.search.slice(1) || '');
   const token = params.get('token');
-  if (params.get('modo') === 'recuperacion') {
+  const adminRecovery = params.get('modo') === 'recuperacion-admin';
+  if (params.get('modo') === 'recuperacion' || adminRecovery) {
     document.querySelector('#setPasswordForm h1').textContent = 'Crear nueva contraseña';
     document.querySelector('#setPasswordForm button').textContent = 'Cambiar contraseña';
   }
   document.querySelector('#setPasswordForm').addEventListener('submit', async e => {
     e.preventDefault();
+    const form = new FormData(e.currentTarget);
+    const password = form.get('password');
+    if (password !== form.get('passwordConfirm')) return alert('Las contraseñas no coinciden.');
     try {
-      await api('/api/invitations/set-password', { method: 'POST', body: { token, password: new FormData(e.currentTarget).get('password') } });
+      await api(adminRecovery ? '/api/auth/admin-password-reset-confirm' : '/api/invitations/set-password', { method: 'POST', body: { token, password } });
       alert('Contraseña creada. Ya puedes iniciar sesión.');
-      history.replaceState(null, '', '/acceso');
-      renderAgencyLoginOnly();
+      history.replaceState(null, '', adminRecovery ? '/admin' : '/acceso');
+      if (adminRecovery) renderAdminLoginOnly();
+      else renderAgencyLoginOnly();
     } catch (err) { alert(err.message); }
   });
 }
 
-function renderPasswordResetRequest() {
+function renderPasswordResetRequest(admin = false) {
   useTemplate('#resetPasswordRequestTpl');
+  if (admin) {
+    document.querySelector('#resetPasswordRequestForm h1').textContent = 'Recuperar acceso de administración';
+    document.querySelector('#resetPasswordRequestForm p').textContent = 'Introduce el correo de tu cuenta administradora. Si corresponde a una cuenta activa, recibirás un enlace de un solo uso para elegir una contraseña nueva.';
+    document.querySelector('#resetPasswordRequestForm [name="agencyCode"]').closest('label').remove();
+    document.querySelector('#resetPasswordRequestForm [name="email"]').setAttribute('autocomplete', 'username');
+  }
   document.querySelector('#resetPasswordRequestForm').addEventListener('submit', async e => {
     e.preventDefault();
     const form = e.currentTarget;
@@ -187,8 +199,10 @@ function renderPasswordResetRequest() {
     try {
       button.disabled = true;
       button.textContent = 'Enviando...';
-      const result = await api('/api/auth/agency-password-reset-request', { method: 'POST', body: data });
-      form.innerHTML = `<h1>Revisa tu correo</h1><p class="muted">${esc(result.message)}</p><a class="button-link" href="/acceso">Volver al acceso</a>`;
+      const endpoint = admin ? '/api/auth/admin-password-reset-request' : '/api/auth/agency-password-reset-request';
+      const result = await api(endpoint, { method: 'POST', body: data });
+      const back = admin ? '/admin' : '/acceso';
+      form.innerHTML = '<h1>Revisa tu correo</h1><p class="muted">' + esc(result.message) + '</p><a class="button-link" href="' + back + '">Volver al acceso</a>';
     } catch (err) {
       alert(err.message);
       button.disabled = false;
