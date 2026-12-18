@@ -456,12 +456,73 @@ async function api(req, res, url) {
   try {
     if (req.method === 'POST' && url.pathname === '/api/auth/admin-login') {
       const { email, password } = await bodyJson(req);
-      const users = await supa('admin_users', { query: { email: `eq.${email}`, is_active: 'eq.true', limit: '1' } });
+      const normalizedEmail = String(email || '').trim().toLowerCase();
+      const users = await supa('admin_users', { query: { email: 'eq.' + normalizedEmail, is_active: 'eq.true', limit: '1' } });
       const user = users[0];
       if (!user || !(await verifyPassword(password, user.password_hash))) return json(res, 401, { error: 'Credenciales incorrectas' });
       setSession(res, { type: 'admin', userId: user.id, name: user.name, email: user.email, role: user.role, authVersion: sha256(user.password_hash || '') });
       await audit({ type: 'admin', userId: user.id }, 'admin_login', 'admin_users', user.id);
       return json(res, 200, { ok: true, session: { type: 'admin', name: user.name, email: user.email } });
+    }
+
+    if (req.method === 'POST' && url.pathname === '/api/auth/admin-password-reset-request') {
+      const input = await bodyJson(req);
+      const email = String(input.email || '').trim().toLowerCase();
+      const genericResponse = { ok: true, message: 'Si el correo corresponde a una cuenta administradora activa, recibirás un enlace de recuperación. Revisa también Spam y Promociones.' };
+      if (email.length > 254 || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return json(res, 200, genericResponse);
+      const attemptKey = String(req.headers['x-forwarded-for'] || req.socket.remoteAddress || 'unknown') + ':admin:' + email;
+      if (!allowPasswordResetAttempt(attemptKey)) return json(res, 200, genericResponse);
+      const user = (await supa('admin_users', { query: { email: 'eq.' + email, is_active: 'eq.true', limit: '1' } }))[0];
+      if (user) {
+        if (!process.env.RESEND_API_KEY) {
+          console.error('Recuperación de administrador no enviada: proveedor de correo sin configurar');
+          return json(res, 200, genericResponse);
+        }
+        const token = randomBytes(32).toString('base64url');
+        const expiresAt = new Date(Date.now() + 60 * 60 * 1000).toISOString();
+        await supa('admin_password_resets', { method: 'DELETE', query: { admin_user_id: 'eq.' + user.id, used_at: 'is.null' } });
+        await supa('admin_password_resets', { method: 'POST', body: [{ admin_user_id: user.id, token_hash: sha256(token), expires_at: expiresAt }] });
+        const baseUrl = process.env.PUBLIC_BASE_URL || 'https://agencias.proyektaviajes.es';
+        const resetUrl = baseUrl.replace(/\/$/, '') + '/crear-contrasena?token=' + encodeURIComponent(token) + '&modo=recuperacion-admin';
+        try {
+          await sendAgencyEmail({
+            to: user.email,
+            subject: 'Recuperar acceso de administración - PROYEKTA VIAJES',
+            text: [
+              'Hola ' + (user.name || 'administrador') + ',', '',
+              'Hemos recibido una solicitud para cambiar la contraseña de tu acceso de administración.',
+              'Elige una contraseña nueva desde este enlace: ' + resetUrl, '',
+              'El enlace caduca en una hora y solo puede utilizarse una vez.',
+              'Si no solicitaste este cambio, ignora este correo; tu contraseña actual seguirá funcionando.', '',
+              'PROYEKTA VIAJES'
+            ].join('\n')
+          });
+          await audit({ type: 'public', userId: user.id }, 'admin_password_reset_requested', 'admin_users', user.id);
+        } catch (error) {
+          await supa('admin_password_resets', { method: 'DELETE', query: { admin_user_id: 'eq.' + user.id, token_hash: 'eq.' + sha256(token) } });
+          console.error('No se pudo enviar la recuperación de contraseña de administrador:', error);
+        }
+      }
+      return json(res, 200, genericResponse);
+    }
+
+    if (req.method === 'POST' && url.pathname === '/api/auth/admin-password-reset-confirm') {
+      const input = await bodyJson(req);
+      const token = String(input.token || '').trim();
+      const password = String(input.password || '');
+      if (!token || password.trim().length < 10) return json(res, 400, { error: 'El enlace o la contraseña no son válidos. La contraseña debe tener al menos 10 caracteres.' });
+      const tokenHash = sha256(token);
+      const reset = (await supa('admin_password_resets', { query: { token_hash: 'eq.' + tokenHash, used_at: 'is.null', expires_at: 'gt.' + new Date().toISOString(), limit: '1' } }))[0];
+      if (!reset) return json(res, 400, { error: 'El enlace ha caducado o ya se ha utilizado. Solicita otro.' });
+      const user = (await supa('admin_users', { query: { id: 'eq.' + reset.admin_user_id, is_active: 'eq.true', limit: '1' } }))[0];
+      if (!user) return json(res, 400, { error: 'El enlace ha caducado o ya se ha utilizado. Solicita otro.' });
+      const claimed = await supa('admin_password_resets', { method: 'PATCH', query: { id: 'eq.' + reset.id, used_at: 'is.null' }, body: { used_at: new Date().toISOString() } });
+      if (!claimed?.length) return json(res, 400, { error: 'El enlace ha caducado o ya se ha utilizado. Solicita otro.' });
+      const password_hash = await hashPassword(password);
+      await supa('admin_users', { method: 'PATCH', query: { id: 'eq.' + user.id, is_active: 'eq.true' }, body: { password_hash, updated_at: new Date().toISOString() } });
+      await supa('admin_password_resets', { method: 'DELETE', query: { admin_user_id: 'eq.' + user.id, used_at: 'is.null' } });
+      await audit({ type: 'public', userId: user.id }, 'admin_password_reset_completed', 'admin_users', user.id);
+      return json(res, 200, { ok: true });
     }
 
     if (req.method === 'POST' && url.pathname === '/api/auth/agency-login') {
@@ -2368,7 +2429,7 @@ async function serveStatic(req, res, url) {
     });
     res.end(file);
   } catch {
-    const appRoutes = new Set(['/acceso', '/crear-contrasena', '/recuperar-contrasena', '/admin']);
+    const appRoutes = new Set(['/acceso', '/crear-contrasena', '/recuperar-contrasena', '/recuperar-contrasena-admin', '/admin']);
     if (!appRoutes.has(pathname)) {
       res.writeHead(404, {
         'content-type': 'text/plain; charset=utf-8',
