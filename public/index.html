@@ -37,6 +37,7 @@
           <label>Correo<input name="email" type="email" autocomplete="username" required></label>
           <label>Contrasena<input name="password" type="password" autocomplete="current-password" required></label>
           <button>Entrar como administrador</button>
+          <a class="button-link" href="/recuperar-contrasena-admin">He olvidado mi contraseña</a>
         </form>
         <section class="panel full">
           <h1>Quiero solicitar acceso como agencia</h1>
@@ -65,7 +66,8 @@
       <form class="panel narrow" id="setPasswordForm">
         <h1>Crear contrasena</h1>
         <p class="muted">La contrasena debe tener al menos 10 caracteres.</p>
-        <label>Nueva contrasena<input name="password" type="password" minlength="10" required></label>
+        <label>Nueva contraseña<input name="password" type="password" minlength="10" autocomplete="new-password" required></label>
+        <label>Repite la contraseña<input name="passwordConfirm" type="password" minlength="10" autocomplete="new-password" required></label>
         <button>Guardar contrasena</button>
       </form>
     </template>
@@ -105,7 +107,7 @@
       </section>
     </template>
 
-    <script src="/app.js?v=20261028-mobile-push" type="module"></script>
+    <script src="/app.js?v=20261218-admin-password-recovery" type="module"></script>
   </body>
 </html>
 
