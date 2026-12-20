@@ -631,7 +631,7 @@ async function api(req, res, url) {
     }
 
     if (req.method === 'GET' && url.pathname === '/api/version') {
-      return json(res, 200, { build: '20261218-admin-password-recovery' });
+      return json(res, 200, { build: '20261220-password-visibility' });
     }
 
     if (req.method === 'GET' && url.pathname === '/api/session') {
