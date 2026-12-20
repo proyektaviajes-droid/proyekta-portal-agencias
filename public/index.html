@@ -4,7 +4,7 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>PROYEKTA VIAJES - Portal de agencias</title>
-    <link rel="stylesheet" href="/styles.css?v=groups-20261007-v1">
+    <link rel="stylesheet" href="/styles.css?v=20261220-password-visibility">
   </head>
   <body>
     <header class="topbar">
@@ -27,7 +27,8 @@
           <h1>Ya tengo acceso</h1>
           <p class="muted">Si PROYEKTA ya te ha enviado un codigo de agencia y una contrasena, entra aqui.</p>
           <label>Codigo de agencia<input name="agencyCode" autocomplete="username" placeholder="AG-0001" required></label>
-          <label>Contrasena<input name="password" type="password" autocomplete="current-password" required></label>
+          <label class="password-label" for="agency-password">Contraseña</label>
+          <div class="password-row"><input id="agency-password" name="password" type="password" autocomplete="current-password" autocapitalize="none" spellcheck="false" required><button type="button" class="ghost password-toggle" data-password-toggle aria-controls="agency-password" aria-label="Mostrar contraseña"><svg aria-hidden="true" focusable="false" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/><path class="password-eye-slash" d="m3 3 18 18"/></svg><span>Mostrar</span></button></div>
           <button>Entrar como agencia</button>
           <a class="button-link" href="/recuperar-contrasena">He olvidado mi contraseña</a>
         </form>
@@ -35,7 +36,8 @@
           <h1>Administracion</h1>
           <p class="muted">Acceso interno de PROYEKTA VIAJES.</p>
           <label>Correo<input name="email" type="email" autocomplete="username" required></label>
-          <label>Contrasena<input name="password" type="password" autocomplete="current-password" required></label>
+          <label class="password-label" for="admin-password">Contraseña</label>
+          <div class="password-row"><input id="admin-password" name="password" type="password" autocomplete="current-password" autocapitalize="none" spellcheck="false" required><button type="button" class="ghost password-toggle" data-password-toggle aria-controls="admin-password" aria-label="Mostrar contraseña"><svg aria-hidden="true" focusable="false" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/><path class="password-eye-slash" d="m3 3 18 18"/></svg><span>Mostrar</span></button></div>
           <button>Entrar como administrador</button>
           <a class="button-link" href="/recuperar-contrasena-admin">He olvidado mi contraseña</a>
         </form>
@@ -66,8 +68,10 @@
       <form class="panel narrow" id="setPasswordForm">
         <h1>Crear contrasena</h1>
         <p class="muted">La contrasena debe tener al menos 10 caracteres.</p>
-        <label>Nueva contraseña<input name="password" type="password" minlength="10" autocomplete="new-password" required></label>
-        <label>Repite la contraseña<input name="passwordConfirm" type="password" minlength="10" autocomplete="new-password" required></label>
+        <label class="password-label" for="new-password">Nueva contraseña</label>
+          <div class="password-row"><input id="new-password" name="password" type="password" minlength="10" autocomplete="new-password" autocapitalize="none" spellcheck="false" required><button type="button" class="ghost password-toggle" data-password-toggle aria-controls="new-password" aria-label="Mostrar contraseña"><svg aria-hidden="true" focusable="false" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/><path class="password-eye-slash" d="m3 3 18 18"/></svg><span>Mostrar</span></button></div>
+        <label class="password-label" for="confirm-password">Repite la contraseña</label>
+          <div class="password-row"><input id="confirm-password" name="passwordConfirm" type="password" minlength="10" autocomplete="new-password" autocapitalize="none" spellcheck="false" required><button type="button" class="ghost password-toggle" data-password-toggle aria-controls="confirm-password" aria-label="Mostrar contraseña"><svg aria-hidden="true" focusable="false" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/><path class="password-eye-slash" d="m3 3 18 18"/></svg><span>Mostrar</span></button></div>
         <button>Guardar contrasena</button>
       </form>
     </template>
@@ -107,7 +111,7 @@
       </section>
     </template>
 
-    <script src="/app.js?v=20261218-admin-password-recovery" type="module"></script>
+    <script src="/app.js?v=20261220-password-visibility" type="module"></script>
   </body>
 </html>
 
