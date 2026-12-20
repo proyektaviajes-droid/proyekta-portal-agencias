@@ -2,7 +2,7 @@ const app = document.querySelector('#app');
 const logoutBtn = document.querySelector('#logoutBtn');
 const enablePushBtn = document.querySelector('#enablePushBtn');
 let state = { session: null, dashboard: null };
-const APP_BUILD = '20261218-admin-password-recovery';
+const APP_BUILD = '20261220-password-visibility';
 
 const api = async (url, options = {}) => {
   const res = await fetch(url, {
@@ -62,6 +62,17 @@ async function init() {
 
 function useTemplate(id) {
   app.innerHTML = document.querySelector(id).innerHTML;
+  for (const toggle of app.querySelectorAll('[data-password-toggle]')) {
+    const input = document.getElementById(toggle.getAttribute('aria-controls'));
+    if (!input) continue;
+    toggle.addEventListener('click', () => {
+      const reveal = input.type === 'password';
+      input.type = reveal ? 'text' : 'password';
+      toggle.querySelector('span').textContent = reveal ? 'Ocultar' : 'Mostrar';
+      toggle.setAttribute('aria-label', reveal ? 'Ocultar contraseña' : 'Mostrar contraseña');
+      toggle.classList.toggle('password-visible', reveal);
+    });
+  }
 }
 
 function renderLogin() {
@@ -166,7 +177,7 @@ function renderSetPassword() {
   const adminRecovery = params.get('modo') === 'recuperacion-admin';
   if (params.get('modo') === 'recuperacion' || adminRecovery) {
     document.querySelector('#setPasswordForm h1').textContent = 'Crear nueva contraseña';
-    document.querySelector('#setPasswordForm button').textContent = 'Cambiar contraseña';
+    document.querySelector('#setPasswordForm button:not([type="button"])').textContent = 'Cambiar contraseña';
   }
   document.querySelector('#setPasswordForm').addEventListener('submit', async e => {
     e.preventDefault();
